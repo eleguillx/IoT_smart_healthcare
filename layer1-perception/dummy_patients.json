@@ -1,0 +1,12 @@
+[
+  {"id": 1, "pid": "PATIENT_001", "name": "Ewen Le Guilloux", "short": "EWEN", "ward": "4C", "bed": 402, "t": 37.2, "g": 115, "fall": false, "sos": false, "pump_equipped": true, "b": 88},
+  {"id": 2, "pid": "PATIENT_002", "name": "Le Guilloux Anne", "short": "LE GUILLOUX", "ward": "4C", "bed": 402, "t": 36.8, "g": 108, "fall": false, "sos": false, "pump_equipped": true, "b": 92},
+  {"id": 3, "pid": "PATIENT_003", "name": "Demiane Roy", "short": "DEMIANE", "ward": "4C", "bed": 403, "t": 36.9, "g": 102, "fall": false, "sos": false, "pump_equipped": true, "b": 79},
+  {"id": 4, "pid": "PATIENT_004", "name": "Carnée Martin", "short": "CARNÉE", "ward": "4C", "bed": 404, "t": 37.1, "g": 132, "fall": false, "sos": false, "pump_equipped": true, "b": 84},
+  {"id": 5, "pid": "PATIENT_005", "name": "Lucas D.", "short": "LUCAS", "ward": "4A", "bed": 410, "t": 36.7, "g": 98, "fall": false, "sos": false, "pump_equipped": false, "b": 95},
+  {"id": 6, "pid": "PATIENT_006", "name": "Nina P.", "short": "NINA", "ward": "4A", "bed": 411, "t": 37.0, "g": 112, "fall": false, "sos": false, "pump_equipped": true, "b": 64},
+  {"id": 7, "pid": "PATIENT_007", "name": "Hugo T.", "short": "HUGO", "ward": "4B", "bed": 420, "t": 38.3, "g": 124, "fall": false, "sos": false, "pump_equipped": false, "b": 72},
+  {"id": 8, "pid": "PATIENT_008", "name": "Maya C.", "short": "MAYA", "ward": "4B", "bed": 421, "t": 36.6, "g": 94, "fall": false, "sos": false, "pump_equipped": true, "b": 12},
+  {"id": 9, "pid": "PATIENT_009", "name": "Omar S.", "short": "OMAR", "ward": "4D", "bed": 430, "t": 36.9, "g": 118, "fall": false, "sos": false, "pump_equipped": false, "b": 81},
+  {"id": 10, "pid": "PATIENT_010", "name": "Jade K.", "short": "JADE", "ward": "4D", "bed": 431, "t": 37.1, "g": 105, "fall": false, "sos": false, "pump_equipped": true, "b": 90}
+]

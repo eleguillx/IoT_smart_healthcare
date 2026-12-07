@@ -1,0 +1,30 @@
+/* =====================================================================
+   patient/style.css – styles specific to the patient app (phone mock-up)
+   (colours, cards, buttons… are in ../shared/common.css)
+   ===================================================================== */
+
+.phonewrap { display: flex; justify-content: center; padding: 20px 10px; }
+
+/* The phone */
+.phone { width: 100%; max-width: 380px; background: var(--navy); color: #fff; border-radius: 40px; border: 10px solid #111; padding: 18px 16px 22px; box-shadow: 0 10px 30px #0006; }
+.phone h1 { margin: 8px 0; font-size: 28px; display: flex; justify-content: space-between; }
+
+/* Alert banner: red by default, green when everything is normal */
+.banner { margin: 0 -16px; padding: 12px; text-align: center; font-weight: 600; background: var(--red); }
+.banner.ok { background: #1f8a4c; }
+
+.phone h2 { font-size: 20px; margin: 16px 0 8px; display: flex; justify-content: space-between; }
+.phone h2 a { font-size: 14px; color: #5ee0e6; cursor: pointer; font-weight: 400; }   /* "View All" link */
+
+/* The three vital tiles */
+.pv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pv .v { border-radius: 10px; padding: 12px 4px; }
+.pv .v b { font-size: 22px; margin: 6px 0; }
+.pv .ic { font-size: 30px; }
+
+/* Actuators: pump status + SOS alarm */
+.act { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.act div { background: #fff; color: #14213d; border-radius: 10px; text-align: center; padding: 14px 6px; }
+.act b { display: block; font-size: 20px; }
+.act .ic { font-size: 30px; }
+.act .on { background: #ffe0e0; }   /* SOS active */

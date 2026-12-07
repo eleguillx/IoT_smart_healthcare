@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Enterprise Operations Center – Layer 5</title>
+
+  <!-- All the styling lives in style.css -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Header: title, AMQP connection status, clock, pause button -->
+  <header>
+    <h1>
+      Enterprise Operations Center – Strategic Dashboard
+      <small>Layer 5 · Executive console · all wards aggregate</small>
+    </h1>
+    <span id="scn" style="display:contents"></span>          <!-- generator scenario buttons (when server.py runs) -->
+    <span class="chip" id="amqp"></span>                    <!-- "AMQP connected · exchange telemetry…" -->
+    <span class="chip" id="clk"></span>                     <!-- clock -->
+    <button class="chip" id="pz" onclick="togglePause()"></button>   <!-- pause / resume the stream -->
+  </header>
+
+  <!-- app.js draws all the cards (KPIs, AI queue, stream, charts, tables) in here -->
+  <main id="m"></main>
+
+  <!-- All the logic lives in app.js -->
+  <script src="app.js"></script>
+</body>
+</html>

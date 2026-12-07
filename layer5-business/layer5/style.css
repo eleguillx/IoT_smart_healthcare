@@ -1,0 +1,161 @@
+/* =====================================================================
+   layer5/style.css – styles of the Layer 5 operations center
+   Sections: 1 Theme · 2 Header · 3 Layout and cards · 4 KPI cards
+             5 AI priority queue · 6 Live stream · 7 Tables and charts
+             8 Responsive
+   ===================================================================== */
+
+
+/* ---------- 1. THEME (colour variables) ---------- */
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);        /* keep away from phone notches */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+
+  --bg: #07121f;      /* page background (dark control-room look) */
+  --card: #0f2238;    /* card background */
+  --card2: #14304d;   /* card title bar / secondary background */
+  --ink: #e6eef8;     /* main text */
+  --mut: #8aa0ba;     /* secondary text */
+  --line: #2a4666;    /* borders and grid lines */
+  --teal: #2dd4bf;    /* accent */
+  --red: #ff5d5d;     /* critical */
+  --org: #ffa23a;     /* warning */
+  --yel: #f5d04c;
+  --grn: #4ade80;     /* OK */
+  --blu: #38a8f5;
+}
+
+/* Light mode: used when the device is set to light */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #eaf0f7; --card: #fff; --card2: #dfe9f5; --ink: #10243a; --mut: #58708c; --line: #bccde0;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #eaf0f7; --card: #fff; --card2: #dfe9f5; --ink: #10243a; --mut: #58708c; --line: #bccde0;
+}
+
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+}
+
+
+/* ---------- 2. HEADER ---------- */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+header h1 { margin: 0 auto 0 0; font-size: 18px; }   /* auto margin pushes the chips to the right */
+header h1 small { display: block; font-size: 11px; color: var(--mut); font-weight: 400; }
+
+/* Rounded status pills (AMQP status, clock, pause button) */
+.chip { border: 1px solid var(--line); border-radius: 20px; padding: 5px 12px; font-size: 12px; color: var(--mut); background: transparent; }
+.chip b { color: var(--grn); }
+.chip.off b { color: var(--yel); }              /* paused state */
+button.chip { cursor: pointer; color: var(--ink); }
+a.chip { text-decoration: none; color: var(--ink); }
+.chip.on { background: var(--teal); color: #042; border-color: var(--teal); }   /* selected scenario */
+
+/* Blinking green dot = stream is live */
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--grn); margin-right: 6px; animation: pulse 1.2s infinite; }
+.off .dot { background: var(--yel); animation: none; }
+@keyframes pulse { 50% { opacity: .3; } }
+
+
+/* ---------- 3. LAYOUT AND CARDS ---------- */
+/* 12-column grid: each card says how many columns it takes */
+main { padding: 14px; display: grid; gap: 14px; grid-template-columns: repeat(12, 1fr); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-width: 0; }
+.card > h3 {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  background: var(--card2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.card > h3 small { font-weight: 400; text-transform: none; color: var(--mut); letter-spacing: 0; }
+.bd { padding: 12px 14px; }                      /* card body */
+
+/* Card widths (out of 12 columns) */
+.kpi    { grid-column: span 3; }                 /* 4 KPI cards per row */
+.ai     { grid-column: span 8; }                 /* AI queue */
+.stream { grid-column: span 4; }                 /* live stream */
+.c4     { grid-column: span 4; }                 /* 3 per row */
+.c6     { grid-column: span 6; }                 /* 2 per row */
+.c12    { grid-column: span 12; }                /* full width */
+
+.g { color: var(--grn); }                        /* green text */
+.r { color: var(--red); }                        /* red text */
+
+
+/* ---------- 4. KPI CARDS ---------- */
+.kpi .n { font-size: 32px; font-weight: 700; margin: 2px 0; }   /* big number */
+.kpi .l { color: var(--mut); font-size: 12px; }                 /* label above */
+.kpi .d { font-size: 12px; }                                    /* detail below */
+
+
+/* ---------- 5. AI PRIORITY QUEUE ---------- */
+/* One issue: coloured left border = urgency (yellow, orange, red) */
+.iss { border: 1px solid var(--line); border-left: 5px solid var(--yel); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: var(--bg); }
+.iss.hi { border-left-color: var(--red); }       /* urgency >= 90 */
+.iss.md { border-left-color: var(--org); }       /* urgency >= 70 */
+.iss .t { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.sc { font-size: 12px; border-radius: 12px; padding: 2px 9px; background: var(--card2); white-space: nowrap; }   /* "Urgency 98/100" */
+.iss p { margin: 4px 0; color: var(--mut); }
+.act { margin: 6px 0; padding: 8px 10px; background: var(--card2); border-radius: 6px; }   /* suggested actions box */
+.act b { color: var(--teal); }
+
+.btn { border: 0; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-size: 13px; margin: 4px 6px 0 0; background: var(--card2); color: var(--ink); }
+.btn.p { background: var(--teal); color: #042; font-weight: 600; }   /* primary button */
+
+/* Ward filter chips above the queue */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips .chip { cursor: pointer; }
+.chips .chip.on { background: var(--teal); color: #042; border-color: var(--teal); }
+
+
+/* ---------- 6. LIVE AMQP STREAM ---------- */
+.log { font: 11.5px ui-monospace, Menlo, Consolas, monospace; max-height: 520px; overflow: auto; }
+.log div { padding: 4px 0; border-bottom: 1px solid var(--line); word-break: break-all; }
+.log i { color: var(--blu); font-style: normal; }                 /* routing key */
+.log u { text-decoration: none; color: var(--org); }              /* action entries */
+
+
+/* ---------- 7. TABLES AND CHARTS ---------- */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--mut); font-weight: 500; }
+tr.cl { cursor: pointer; }                       /* clickable row */
+tr.cl:hover { background: var(--card2); }
+.pill { padding: 2px 9px; border-radius: 10px; font-size: 12px; color: #111; }   /* STABLE / WATCH / CRITICAL */
+.tw { overflow-x: auto; }                        /* table scrolls sideways on small screens */
+
+svg text { fill: var(--mut); font-size: 10px; }  /* chart labels */
+.leg { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-top: 6px; color: var(--mut); }
+.leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+
+
+/* ---------- 8. RESPONSIVE (screens narrower than 1000px) ---------- */
+@media (max-width: 1000px) {
+  .ai, .stream, .c4, .c6 { grid-column: 1 / -1; }   /* full width */
+  .kpi { grid-column: span 6; }                     /* 2 KPI cards per row */
+}

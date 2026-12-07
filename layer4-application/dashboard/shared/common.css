@@ -1,0 +1,120 @@
+/* =====================================================================
+   shared/common.css – styles used by BOTH sites (doctor and patient)
+   Sections: 1 Theme · 2 Top bar · 3 Components · 4 Login · 5 Responsive
+   ===================================================================== */
+
+/* ---------- 1. THEME (colour variables) ---------- */
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);        /* keep away from phone notches */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+
+  --bg: #eef2f7;      /* page background */
+  --card: #fff;       /* card background */
+  --ink: #14213d;     /* main text */
+  --navy: #1f3a5f;    /* header / sidebar */
+  --teal: #17a2a8;    /* accent (buttons, active items) */
+  --mut: #6b7a90;     /* secondary text */
+  --ok: #b9efc3;     /* status: normal */
+  --warn: #fde7a0;   /* status: warning */
+  --bad: #f7b1b1;    /* status: critical */
+  --red: #e02424;
+}
+
+/* Dark mode follows the device setting */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0d1624; --card: #16233a; --ink: #e8eef8; --mut: #93a3bb; }
+}
+:root[data-theme="dark"] { --bg: #0d1624; --card: #16233a; --ink: #e8eef8; --mut: #93a3bb; }
+
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+
+/* ---------- 2. TOP BAR ---------- */
+.top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 14px; background: var(--navy); color: #fff; }
+.top b { margin-right: auto; }                      /* pushes the buttons to the right */
+.top button { border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; background: #ffffff22; color: #fff; font-size: 14px; }
+.who { font-size: 13px; opacity: .85; }             /* "Dr. Martin" */
+
+
+/* ---------- 3. COMPONENTS ---------- */
+/* Card with a navy title bar */
+.card { background: var(--card); border-radius: 10px; box-shadow: 0 2px 8px #0002; overflow: hidden; }
+.card > h3 { margin: 0; padding: 12px 16px; background: var(--navy); color: #fff; font-size: 16px; display: flex; justify-content: space-between; font-weight: 500; }
+.card > h3 small { opacity: .7; font-size: 12px; }
+.bd { padding: 14px 16px; }                         /* card body */
+
+/* Vital sign tiles (temperature, glucose, motion) */
+.vit { display: grid; grid-template-columns: repeat(3, 1fr); }
+.v { padding: 14px 10px; text-align: center; color: #14213d; }
+.v.ok   { background: var(--ok); }
+.v.warn { background: var(--warn); }
+.v.bad  { background: var(--bad); }
+.v small { display: block; font-size: 12px; }
+.v b { display: block; font-size: 34px; margin: 8px 0; }
+.v b span { font-size: 15px; font-weight: 500; }
+.v em { font-style: normal; font-weight: 600; font-size: 13px; }
+
+/* 24-hour charts */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; }
+.charts h5 { margin: 0 0 4px; font-size: 13px; }
+svg text { fill: var(--mut); font-size: 10px; }
+
+/* Inputs and buttons */
+input[type=number] { width: 100%; padding: 10px; border: 1px solid #9aa7ba; border-radius: 6px; font-size: 16px; background: var(--card); color: var(--ink); }
+.btn { background: var(--teal); color: #fff; border: 0; border-radius: 6px; padding: 10px 14px; cursor: pointer; font-size: 14px; margin-top: 10px; }
+.btn.red { background: var(--red); width: 100%; font-size: 16px; padding: 14px; font-weight: 600; }
+
+/* Row: label on the left, switch on the right */
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+
+/* On/off switch */
+.sw { width: 46px; height: 26px; border-radius: 13px; background: #9aa7ba; position: relative; cursor: pointer; flex: none; border: 0; }
+.sw.on { background: var(--teal); }
+.sw:after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: .2s; }   /* round knob */
+.sw.on:after { left: 23px; }
+
+/* Segmented control (Low / High) */
+.seg { display: flex; border: 1px solid #9aa7ba; border-radius: 6px; overflow: hidden; }
+.seg button { flex: 1; padding: 9px; border: 0; background: var(--card); color: var(--ink); cursor: pointer; }
+.seg button.on { background: var(--teal); color: #fff; }
+
+/* Event log */
+.log { max-height: 150px; overflow: auto; font-size: 12px; color: var(--mut); }
+.log div { padding: 3px 0; border-bottom: 1px solid #8883; }
+
+/* Pop-up message (hidden until .show is added) */
+.toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: #111; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: .3s; pointer-events: none; max-width: 90%; }
+.toast.show { opacity: 1; }
+
+
+/* ---------- 4. LOGIN PAGE ---------- */
+.lg { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--navy); }
+.lgc { background: var(--card); border-radius: 14px; padding: 28px; width: 100%; max-width: 400px; box-shadow: 0 10px 30px #0006; }
+.lgc label { display: block; font-size: 13px; color: var(--mut); margin: 14px 0 6px; }
+.lgc input[type=email], .lgc input[type=password], .lgc input[type=text] { width: 100%; padding: 11px; border: 1px solid #9aa7ba; border-radius: 6px; font-size: 16px; background: var(--card); color: var(--ink); }
+.lgc input:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+.logo { width: 48px; height: 48px; border-radius: 10px; background: var(--teal); color: #fff; display: grid; place-items: center; font-size: 28px; margin: 0 auto 10px; }
+.lgc h1 { text-align: center; font-size: 22px; margin: 0; }
+.sub { text-align: center; color: var(--mut); margin: 4px 0 18px; }
+.pwr { position: relative; }                        /* password field + Show/Hide button */
+.eye { position: absolute; right: 6px; top: 6px; border: 0; background: none; color: var(--teal); cursor: pointer; padding: 6px; font-size: 13px; }
+.row2 { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px; }
+.lgc .ck { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--ink); }   /* "Remember me" */
+.row2 a, .demo a { color: var(--teal); cursor: pointer; }
+.err { color: var(--red); font-size: 13px; min-height: 18px; margin: 10px 0 4px; }          /* error message */
+.demo { margin-top: 16px; padding: 10px; border: 1px dashed #9aa7ba; border-radius: 8px; font-size: 12px; color: var(--mut); }
+
+
+/* ---------- 5. RESPONSIVE ---------- */
+@media (max-width: 800px) {
+  .charts { grid-template-columns: 1fr; }
+  .v b { font-size: 26px; }
+}

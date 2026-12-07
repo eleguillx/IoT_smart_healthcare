@@ -1,0 +1,12 @@
+# Clés privées, certificats et logs TLS (générés localement par setup.sh)
+certs/
+*.key
+*.pem
+*.crt
+*.srl
+sslkeys.log
+
+# Fichiers générés à l'exécution
+**/cloud_storage.json
+__pycache__/
+*.pyc

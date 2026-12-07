@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Smart Healthcare IoT – Patient</title>
+
+  <link rel="stylesheet" href="../shared/common.css">   <!-- styles shared with the doctor site -->
+  <link rel="stylesheet" href="style.css">              <!-- styles specific to the patient site -->
+</head>
+<body>
+
+  <!-- Top bar: hidden on the login screen, shown once logged in -->
+  <div class="top" id="tb" style="display:none">
+    <b>＋ Smart Healthcare IoT · Patient</b>
+    <span class="who" id="who"></span>
+    <button onclick="logout()">Log out</button>
+  </div>
+
+  <div id="app"></div>             <!-- app.js draws the login form or the phone app here -->
+  <div class="toast" id="toast"></div>
+
+  <script src="../shared/common.js"></script>   <!-- shared code (data, rules, login, sync) -->
+  <script src="app.js"></script>                <!-- patient-specific code -->
+</body>
+</html>
