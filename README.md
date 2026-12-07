@@ -52,18 +52,18 @@ flowchart LR
 
 ## 💻 Prerequisites
 
-- **OS:** Linux (recommended for Wireshark capture on `br-...`), macOS, or Windows 10/11 (with **WSL2** and **Git Bash**).
+- **OS:** Linux (recommended for live Wireshark capture on `br-...`), macOS, or Windows 10/11 (with **WSL2**).
 - **Hardware:** 4 GB RAM minimum (8 GB recommended), 2 CPU cores, 5 GB free disk space.
 - **Required Software:**
   - [Git](https://git-scm.com/)
   - [Docker](https://docs.docker.com/get-docker/) + Docker Compose v2
-  - `openssl` (pre-installed on Linux/macOS, included in Git Bash on Windows)
-- **Optional Software:** Firefox (dashboards) and Wireshark (network inspection).
+  - `openssl` (pre-installed on Linux/macOS/WSL2)
+- **Optional Software:** Firefox or Google Chrome (dashboards) and Wireshark (network inspection).
 - **Free Ports on Host Machine:** `5684/udp`, `8883`, `5000`, `8080`, `8081`, `5671`, `15672`.
 
 ---
 
-## 🚀 Quick Installation & Launch (1 Command)
+## 🚀 Quick Installation & Launch (Linux / macOS)
 
 Private keys and certificates are not stored in Git: the `setup.sh` script automatically generates the local Certificate Authority (`certs/ca.crt`), the **7 individual Zero-Trust certificates**, the `sslkeys.log` file, and starts all 7 containers.
 
@@ -73,13 +73,139 @@ cd <YOUR_REPO>
 ./setup.sh
 ```
 
-> **Windows Note:** Run these commands in **Git Bash** or a **WSL2** terminal with Docker Desktop running.
+*(For Windows, follow the dedicated [Windows Installation & Troubleshooting (WSL2)](#-windows-installation--troubleshooting-wsl2) section below.)*
 
 ---
 
-## 🌐 Accessing the Dashboards (Firefox)
+## 🪟 Windows Installation & Troubleshooting (WSL2)
 
-Once `./setup.sh` completes, open these URLs in your browser's address bar:
+### 1. Configure Docker Desktop with WSL2
+
+1. Install **WSL2** (Ubuntu) from **PowerShell (Run as Administrator)**:
+   ```powershell
+   wsl --install
+   ```
+   Restart Windows when prompted and complete the Ubuntu user setup.
+2. Install [Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/).
+3. Open **Docker Desktop → Settings**:
+   - **General:** Check **Use the WSL 2 based engine**.
+   - **Resources → WSL Integration:** Check **Enable integration with my default WSL distro** and toggle **ON** your Ubuntu distribution, then click **Apply & Restart**.
+
+> **Important:** Always clone the repository inside the **WSL2 Linux filesystem** (e.g. `~/iot-health-architecture`), **not** under `/mnt/c/...`. Running Docker bind mounts and shell scripts from `/mnt/c/` causes slow I/O, permission errors, and `CRLF` line-ending issues.
+
+```bash
+cd ~
+git clone [https://github.com/](https://github.com/)<YOUR_USER>/<YOUR_REPO>.git
+cd <YOUR_REPO>
+./setup.sh
+```
+
+### 2. Fix Docker Permission Denied Errors in WSL2
+
+If `docker` returns `permission denied while trying to connect to the Docker daemon socket`, add your WSL2 user to the `docker` group:
+
+```bash
+sudo groupadd -f docker && sudo usermod -aG docker $USER
+```
+
+Apply the new group by running `newgrp docker` (or closing and reopening your WSL2 terminal). If the socket permission error persists inside WSL2, grant temporary access to the socket:
+
+```bash
+sudo chmod 666 /var/run/docker.sock
+```
+
+### 3. Free a Port Already Used by Windows
+
+If `./setup.sh` fails with `port is already allocated` (e.g. port `5000`, `8080`, `8081`, `8883`, `5671`, `15672`, or `5684`), identify and stop the conflicting Windows process from **PowerShell (Run as Administrator)**:
+
+```powershell
+# Replace 8080 with the conflicting port
+netstat -ano | findstr :8080
+```
+
+Note the **PID** (last column), inspect it, and stop it:
+
+```powershell
+# Optional: check process name
+tasklist /FI "PID eq <PID>"
+
+# Force stop the process
+taskkill /PID <PID> /F
+```
+
+*(If Windows reserves a port range via Hyper-V/WSL2 without a visible PID, run `net stop winnat && net start winnat` in an Admin PowerShell, or change the left-hand host port in `docker-compose.yml`.)*
+
+### 4. Trust `certs/ca.crt` in Google Chrome (Windows)
+
+Chrome on Windows uses the **Windows Certificate Store**. To remove HTTPS security warnings on ports `5000`, `8080`, and `8081`:
+
+1. From your WSL2 project folder, open the `certs` directory in Windows File Explorer:
+   ```bash
+   explorer.exe certs
+   ```
+2. Double-click **`ca.crt`** → click **Install Certificate…**.
+3. Select **Current User** (or **Local Machine**) → **Next**.
+4. Select **Place all certificates in the following store** → click **Browse…** → choose **Trusted Root Certification Authorities** → **OK** → **Next** → **Finish**.
+5. Confirm the security prompt, then **completely restart Chrome** (close all windows).
+
+### 5. How to Restart When Something Breaks
+
+* **Restart a single stuck service:**
+  ```bash
+  docker compose restart fog-gateway
+  ```
+* **Full clean reset** (fixes `Conflict. The container name "/..." is already in use` or stale certificates):
+  ```bash
+  docker compose down
+  docker rm -f edge-esp32 fog-gateway mqtt-broker cloud-middleware application-layer amqp-broker business-layer 2>/dev/null || true
+  ./setup.sh
+  ```
+
+### 6. Capturing & Viewing Decrypted Frames in Wireshark on Windows
+
+On Windows, Docker's bridge interface (`br-...`) lives inside Docker Desktop's internal VM, so Wireshark on Windows cannot sniff it live. Capture the bridge traffic into a `.pcap` file from WSL2 and open it in Wireshark:
+
+1. **Verify the Docker bridge interface** (BusyBox-compatible syntax):
+   ```bash
+   NET_ID=$(docker network ls --filter name=iot-net --format '{{.ID}}' | awk 'NR==1')
+   docker run --rm --net=host alpine ip addr show dev "br-${NET_ID}"
+   ```
+2. **Start capturing packets into `iot_capture.pcap`:**
+   ```bash
+   docker run --rm --net=host -v "$PWD":/capture alpine \
+     sh -c "apk add --no-cache -q tcpdump && exec tcpdump -U -i br-${NET_ID} -w /capture/iot_capture.pcap"
+   ```
+   Leave this terminal running while `tcpdump` listens.
+3. **Trigger fresh TLS 1.3 handshakes for persistent connections:**
+   In a **second WSL2 terminal**, restart the services holding long-lived MQTTS/AMQPS connections:
+   ```bash
+   docker compose restart fog-gateway cloud-middleware business-layer
+   ```
+   *(CoAPS/DTLS 1.2 and Layer 4 AMQPS publications open a new session per cycle and decrypt automatically without a restart.)*
+
+   Wait **10 seconds**, then press **`Ctrl+C`** in the first terminal to stop `tcpdump`.
+4. **Configure decryption in Wireshark on Windows:**
+   - Go to **Edit → Preferences → Protocols → TLS**.
+   - Set **(Pre)-Master-Secret log filename** to your WSL2 `sslkeys.log` UNC path and click **OK**:
+     ```text
+     \\wsl.localhost\Ubuntu\home\<YOUR_WSL_USERNAME>\<YOUR_REPO>\sslkeys.log
+     ```
+     *(On older Windows 10 builds, use `\\wsl$\` instead of `\\wsl.localhost\`.)*
+   - *Note:* Wireshark's **DTLS** dissector automatically reads `CLIENT_RANDOM` keys from this same **TLS** keylog file—no separate DTLS setting is needed.
+5. **Open the capture and apply the display filter:**
+   ```bash
+   explorer.exe iot_capture.pcap
+   ```
+   Use this filter in Wireshark to see all decrypted layers (**CoAPS, MQTTS, HTTPS, AMQPS**):
+   ```text
+   coap or mqtt or amqp or (http and not tcp.port == 15672)
+   ```
+
+---
+
+## 🌐 Accessing the Dashboards
+
+Once `./setup.sh` completes, open these URLs in your browser:
 
 | Interface | URL | Credentials / Notes |
 | :--- | :--- | :--- |
@@ -142,18 +268,18 @@ docker compose up -d --build
 
 ---
 
-## 🔍 Wireshark Inspection & Decryption
+## 🔍 Wireshark Inspection & Decryption (Linux)
 
-The system automatically exports TLS 1.3 session keys to `sslkeys.log` so you can inspect application-layer transactions in cleartext within Wireshark.
+The system automatically exports both **TLS 1.3** and **DTLS 1.2** (`libsslkeylog.so` in `fog-gateway`) session keys to `sslkeys.log` so you can inspect all 5 layers in cleartext within Wireshark.
 
 ### 1. Identify the Network Interface to Capture
 ```bash
-echo "br-$(docker network ls --filter name=iot-net --format '{{.ID}}' | head -n 1)"
+echo "br-$(docker network ls --filter name=iot-net --format '{{.ID}}' | awk 'NR==1')"
 ```
 
-### 2. Configure TLS 1.3 Decryption
+### 2. Configure TLS / DTLS Decryption
 1. In Wireshark: **Edit → Preferences → Protocols → TLS**.
-2. In **(Pre)-Master-Secret log filename**, select the `sslkeys.log` file at the root of the project, then click **OK**.
+2. In **(Pre)-Master-Secret log filename**, select the `sslkeys.log` file at the root of the project, then click **OK** (Wireshark's DTLS dissector reads this same file automatically).
 3. Start capturing on the **`br-...`** interface obtained in Step 1.
 4. To capture the initial handshake of persistent connections (MQTTS and the AMQPS consumer), run while the capture is active:
    ```bash
@@ -165,8 +291,8 @@ echo "br-$(docker network ls --filter name=iot-net --format '{{.ID}}' | head -n 
 | Goal | Wireshark Filter |
 | :--- | :--- |
 | **Entire secured stack (L1 → L5)** | `udp.port == 5684 or tcp.port in {8883, 5000, 8080, 5671, 8081}` |
-| **All decrypted transactions** | `mqtt or amqp or (http and not tcp.port == 15672)` |
-| **CoAPS / DTLS 1.2 (L1 ↔ L2)** *(remains encrypted)* | `dtls` |
+| **All decrypted transactions (L1 → L5)** | `coap or mqtt or amqp or (http and not tcp.port == 15672)` |
+| **Decrypted CoAPS / DTLS 1.2 (L1 ↔ L2)** | `coap` |
 | **Decrypted MQTTS (L2 ↔ Mosquitto ↔ L3)** | `mqtt` |
 | **Decrypted HTTPS API (L4 ↔ L3)** | `http and tcp.port == 5000` |
 | **Decrypted AMQPS (L4 ↔ RabbitMQ ↔ L5)** | `amqp` |
@@ -210,7 +336,7 @@ openssl s_client -connect localhost:8883 -tls1_3 -CAfile certs/ca.crt \
 ├── mosquitto.conf              # Mosquitto configuration (strict MQTTS TLS 1.3 mTLS)
 ├── rabbitmq/rabbitmq.conf      # RabbitMQ configuration (AMQPS TLS 1.3 mTLS)
 ├── layer1-perception/          # ESP32 sensors & CoAPS/DTLS client/server
-├── layer2-fog-gateway/         # Fog Gateway (CoAPS <-> MQTTS)
+├── layer2-fog-gateway/         # Fog Gateway (CoAPS <-> MQTTS) + sslkeylog.c
 ├── layer3-cloud-middleware/    # Cloud storage, threshold engine & HTTPS Inspector
 ├── layer4-application/         # Doctor/Patient portals & AMQPS producer
 └── layer5-business/            # AMQPS consumer, 3 ML models & Ops Center
@@ -221,5 +347,6 @@ openssl s_client -connect localhost:8883 -tls1_3 -CAfile certs/ca.crt \
 ## 🩺 Quick Troubleshooting
 
 - **`PermissionError` or `IsADirectoryError` on `sslkeys.log`:** Delete the `sslkeys.log` directory created by mistake and re-run `./setup.sh`.
+- **`Conflict. The container name "/..." is already in use`:** Remove leftover containers from another clone (`docker rm -f edge-esp32 fog-gateway mqtt-broker cloud-middleware application-layer amqp-broker business-layer`) and re-run `./setup.sh`.
 - **`port is already allocated` error:** A local service is already using one of the required ports (`5000`, `8080`, `8081`, `8883`, `5671`, `15672`, or `5684/udp`). Stop the conflicting process or change the host port in `docker-compose.yml`.
 - **Wireshark lists no interfaces on Linux:** Run `sudo wireshark` or add your user to the `wireshark` group (`sudo usermod -aG wireshark $USER` and log out/in).
