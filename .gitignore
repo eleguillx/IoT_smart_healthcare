@@ -10,3 +10,7 @@ sslkeys.log
 **/cloud_storage.json
 __pycache__/
 *.pyc
+
+*.pcap
+*.pcapng
+*.so

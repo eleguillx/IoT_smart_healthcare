@@ -29,6 +29,7 @@ services:
       - "5684:5684/udp"
     environment:
       - SSLKEYLOGFILE=/app/sslkeys.log
+      - LD_PRELOAD=/app/libsslkeylog.so
     volumes:
       - ./certs/services/fog-gateway:/app/certs:ro,z
       - ./sslkeys.log:/app/sslkeys.log:z
