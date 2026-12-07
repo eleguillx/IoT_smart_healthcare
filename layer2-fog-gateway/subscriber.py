@@ -37,7 +37,7 @@ def start_local_coap_dtls_server():
         "-v", "2"
     ]
     proc = subprocess.Popen(cmd)
-    print("[Layer 2 - Fog Gateway] Serveur CoAP/DTLS mTLS démarré (udp/5684 -> /telemetry)")
+    print("[Layer 2 - Fog Gateway] CoAP/DTLS mTLS server started (udp/5684 -> /telemetry)")
     time.sleep(0.5)
     return proc
 
@@ -65,22 +65,22 @@ def forward_command_to_edge(payload_bytes, topic):
             timeout=5
         )
         if res.returncode == 0:
-            print(f"[Layer 2 -> Layer 1 (CoAPS/DTLS Command)] {topic} relayé avec succès")
+            print(f"[Layer 2 -> Layer 1 (CoAPS/DTLS Command)] {topic} successfully relayed")
         else:
             err = res.stderr.decode("utf-8", errors="ignore").strip()
-            print(f"[Layer 2 Erreur Relais CoAPS L1] code={res.returncode} {err}")
+            print(f"[Layer 2 CoAPS Relay Error L1] code={res.returncode} {err}")
     except Exception as e:
-        print(f"[Layer 2 Erreur Relais Commande L1] {e}")
+        print(f"[Layer 2 Relay Command Error L1] {e}")
 
 
 def on_mqtt_connect(client, userdata, flags, rc):
     if rc == 0:
         client.subscribe(MQTT_COMMAND_TOPIC, qos=1)
-        print(f"[Layer 2 - Fog Gateway] Abonné aux commandes MQTT mTLS ({MQTT_COMMAND_TOPIC})")
+        print(f"[Layer 2 - Fog Gateway] Subscribed to MQTT mTLS commands ({MQTT_COMMAND_TOPIC})")
 
 
 def on_mqtt_message(client, userdata, msg):
-    print(f"[Layer 2 <- Layer 3 (MQTT mTLS Command)] Reçu sur {msg.topic}")
+    print(f"[Layer 2 <- Layer 3 (MQTT mTLS Command)] Received on {msg.topic}")
     threading.Thread(
         target=forward_command_to_edge,
         args=(msg.payload, msg.topic),
@@ -104,11 +104,11 @@ def connect_mqtt():
     while True:
         try:
             mqtt_client.connect(MQTT_BROKER, MQTT_PORT, 60)
-            print("[Layer 2 - Fog Gateway] Connecté au broker MQTT mTLS 1.3 (Port 8883)")
+            print("[Layer 2 - Fog Gateway] Connected to the mTLS 1.3 MQTT broker (Port 8883)")
             mqtt_client.loop_start()
             break
         except Exception as e:
-            print(f"[Layer 2 Attente Broker MQTT] {e}")
+            print(f"[Layer 2 MQTT Broker Awaiting Connection] {e}")
             time.sleep(2)
 
 
@@ -131,7 +131,7 @@ def process_telemetry_batch(payload):
         topic = f"{MQTT_TELEMETRY_PREFIX}/{pid}"
         mqtt_client.publish(topic, json.dumps(enriched), qos=1)
 
-    print(f"[Layer 2 -> Layer 3 (MQTT mTLS 1.2)] {len(readings)} paquets publiés (via CoAPS/DTLS)")
+    print(f"[Layer 2 -> Layer 3 (MQTT mTLS 1.3)] {len(readings)} published packets (via CoAPS/DTLS)")
 
 
 def coap_telemetry_ingest_loop():

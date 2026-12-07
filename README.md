@@ -1,10 +1,10 @@
 # 🏥 IoT Health Architecture – 5-Layer Zero-Trust System
 
-Architecture IoT médicale complète en **5 couches** (de la perception Edge jusqu'au triage par Intelligence Artificielle et l'audit HIPAA), entièrement conteneurisée avec Docker et sécurisée de bout en bout par une **PKI Zero-Trust** (**1 paire de clés unique par service**, **TLS 1.3 strict** sur tous les flux TCP et **DTLS 1.2 mTLS** sur l'UDP contraint).
+A complete **5-layer** medical IoT architecture (from Edge perception to Artificial Intelligence triage and HIPAA auditing), fully containerized with Docker and secured end-to-end by a **Zero-Trust PKI** (**1 unique key pair per service**, **strict TLS 1.3** on all TCP streams, and **DTLS 1.2 mTLS** on constrained UDP).
 
 ---
 
-## 📐 Architecture du système
+## 📐 System Architecture
 
 ```mermaid
 flowchart LR
@@ -36,148 +36,148 @@ flowchart LR
     UI -. "HTTPS :5000 / :8080 / :8081" .-> L4
 ```
 
-### Vue d'ensemble des 7 conteneurs
+### Overview of the 7 Containers
 
-| Conteneur | Couche | Rôle | Port(s) | Protocole & Sécurité |
+| Container | Layer | Role | Port(s) | Protocol & Security |
 | :--- | :--- | :--- | :--- | :--- |
-| **`edge-esp32`** | Layer 1 (Perception) | Simulation capteurs (MAX30205, glucose, MPU6050, SOS) + pompe à insuline | `5684/udp` *(interne)* | **CoAPS** · DTLS 1.2 mTLS |
-| **`fog-gateway`** | Layer 2 (Fog) | Passerelle locale, moyenne glissante, traduction CoAPS ↔ MQTTS | `5684/udp` | **CoAPS** (DTLS 1.2) + **MQTTS** (TLS 1.3 mTLS) |
-| **`mqtt-broker`** | Layer 2/3 (Mosquitto) | Broker Pub/Sub (`hospital/telemetry/#` & `hospital/commands/#`) | `8883/tcp` | **MQTTS** · TLS 1.3 strict mTLS |
-| **`cloud-middleware`** | Layer 3 (Cloud) | Moteur de seuils, stockage JSON, API REST & Cloud Inspector | `5000/tcp` | **MQTTS** + **HTTPS** · TLS 1.3 strict |
-| **`application-layer`** | Layer 4 (Application) | Portails Docteur/Patient, envoi commandes, publication RabbitMQ | `8080/tcp` | **HTTPS** + **AMQPS** · TLS 1.3 |
-| **`amqp-broker`** | Layer 4/5 (RabbitMQ) | File fiable `hipaa_triage_queue` + console d'administration | `5671/tcp`, `15672/tcp` | **AMQPS** · TLS 1.3 mTLS + Admin HTTP |
-| **`business-layer`** | Layer 5 (Business / IA) | 3 modèles ML de triage clinique, audit HIPAA, boucle *Approve & Execute* | `8081/tcp` | **AMQPS** + **HTTPS** · TLS 1.3 |
+| **`edge-esp32`** | Layer 1 (Perception) | Sensor simulation (MAX30205, glucose, MPU6050, SOS) + insulin pump | `5684/udp` *(internal)* | **CoAPS** · DTLS 1.2 mTLS |
+| **`fog-gateway`** | Layer 2 (Fog) | Local gateway, rolling average, CoAPS ↔ MQTTS translation | `5684/udp` | **CoAPS** (DTLS 1.2) + **MQTTS** (TLS 1.3 mTLS) |
+| **`mqtt-broker`** | Layer 2/3 (Mosquitto) | Pub/Sub Broker (`hospital/telemetry/#` & `hospital/commands/#`) | `8883/tcp` | **MQTTS** · Strict TLS 1.3 mTLS |
+| **`cloud-middleware`** | Layer 3 (Cloud) | Threshold engine, JSON storage, REST API & Cloud Inspector | `5000/tcp` | **MQTTS** + **HTTPS** · Strict TLS 1.3 |
+| **`application-layer`** | Layer 4 (Application) | Doctor/Patient portals, command dispatch, RabbitMQ publishing | `8080/tcp` | **HTTPS** + **AMQPS** · TLS 1.3 |
+| **`amqp-broker`** | Layer 4/5 (RabbitMQ) | Reliable queue `hipaa_triage_queue` + management console | `5671/tcp`, `15672/tcp` | **AMQPS** · TLS 1.3 mTLS + HTTP Admin |
+| **`business-layer`** | Layer 5 (Business / AI) | 3 clinical triage ML models, HIPAA audit, *Approve & Execute* loop | `8081/tcp` | **AMQPS** + **HTTPS** · TLS 1.3 |
 
 ---
 
-## 💻 Prérequis
+## 💻 Prerequisites
 
-* **OS :** Linux (recommandé pour la capture Wireshark sur `br-...`), macOS ou Windows 10/11 (avec **WSL2** et **Git Bash**).
-* **Matériel :** 4 Go de RAM minimum (8 Go recommandés), 2 cœurs CPU, 5 Go d'espace disque libre.
-* **Logiciels requis :**
-  * [Git](https://git-scm.com/)
-  * [Docker](https://docs.docker.com/get-docker/) + Docker Compose v2
-  * `openssl` (préinstallé sur Linux/macOS, inclus dans Git Bash sur Windows)
-* **Logiciels optionnels :** Firefox (tableaux de bord) et Wireshark (inspection réseau).
-* **Ports libres sur la machine hôte :** `5684/udp`, `8883`, `5000`, `8080`, `8081`, `5671`, `15672`.
+- **OS:** Linux (recommended for Wireshark capture on `br-...`), macOS, or Windows 10/11 (with **WSL2** and **Git Bash**).
+- **Hardware:** 4 GB RAM minimum (8 GB recommended), 2 CPU cores, 5 GB free disk space.
+- **Required Software:**
+  - [Git](https://git-scm.com/)
+  - [Docker](https://docs.docker.com/get-docker/) + Docker Compose v2
+  - `openssl` (pre-installed on Linux/macOS, included in Git Bash on Windows)
+- **Optional Software:** Firefox (dashboards) and Wireshark (network inspection).
+- **Free Ports on Host Machine:** `5684/udp`, `8883`, `5000`, `8080`, `8081`, `5671`, `15672`.
 
 ---
 
-## 🚀 Installation et lancement rapide (1 commande)
+## 🚀 Quick Installation & Launch (1 Command)
 
-Les clés privées et certificats ne sont pas stockés sur Git : le script `setup.sh` génère automatiquement l'Autorité de Certification locale (`certs/ca.crt`), les **7 certificats Zero-Trust individuels**, le fichier `sslkeys.log` et lance les 7 conteneurs.
+Private keys and certificates are not stored in Git: the `setup.sh` script automatically generates the local Certificate Authority (`certs/ca.crt`), the **7 individual Zero-Trust certificates**, the `sslkeys.log` file, and starts all 7 containers.
 
 ```bash
-git clone [https://github.com/](https://github.com/)<TON_USER>/<TON_REPO>.git
-cd <TON_REPO>
+git clone [https://github.com/](https://github.com/)<YOUR_USER>/<YOUR_REPO>.git
+cd <YOUR_REPO>
 ./setup.sh
 ```
 
-> **Note Windows :** exécuter ces commandes dans **Git Bash** ou un terminal **WSL2** avec Docker Desktop démarré.
+> **Windows Note:** Run these commands in **Git Bash** or a **WSL2** terminal with Docker Desktop running.
 
 ---
 
-## 🌐 Accès aux tableaux de bord (Firefox)
+## 🌐 Accessing the Dashboards (Firefox)
 
-Une fois `./setup.sh` terminé, ouvre ces adresses dans la barre de recherche de ton navigateur :
+Once `./setup.sh` completes, open these URLs in your browser's address bar:
 
-| Interface | Adresse à taper | Identifiants / Remarque |
+| Interface | URL | Credentials / Notes |
 | :--- | :--- | :--- |
-| **Layer 3 – Cloud Inspector** | `https://localhost:5000/` | Télémétrie brute, scores de risque et flags critiques |
-| **Layer 4 – Portails Docteur & Patient** | `https://localhost:8080/` | Tableau de bord principal, simulation de pannes/urgences et commandes |
-| **Layer 5 – Hospital Operations Center (IA)** | `https://localhost:8081/` | Triage ML, audit HIPAA et bouton *Approve & Execute* |
-| **RabbitMQ Management (Lab)** | `http://localhost:15672/` | User : `hospital_svc` · Pass : `HospitalAmqp2026!` |
+| **Layer 3 – Cloud Inspector** | `https://localhost:5000/` | Raw telemetry, risk scores, and critical flags |
+| **Layer 4 – Doctor & Patient Portals** | `https://localhost:8080/` | Main dashboard, fault/emergency simulation, and commands |
+| **Layer 5 – Hospital Operations Center (AI)** | `https://localhost:8081/` | ML triage, HIPAA audit, and *Approve & Execute* button |
+| **RabbitMQ Management (Lab)** | `http://localhost:15672/` | User: `hospital_svc` · Pass: `HospitalAmqp2026!` |
 
-### Afficher les pages sans alerte de sécurité dans Firefox
+### Opening Pages Without Security Warnings in Firefox
 
-Pour que Firefox reconnaisse automatiquement tes certificats locaux (cadenas valide sur `5000`, `8080` et `8081`) :
+To make Firefox automatically trust your local certificates (valid padlock on ports `5000`, `8080`, and `8081`):
 
-1. Tape **`about:preferences#privacy`** dans la barre d'adresse de Firefox.
-2. Descends jusqu'à la section **Certificats** → clique sur **Afficher les certificats…**.
-3. Ouvre l'onglet **Autorités** → clique sur **Importer…**.
-4. Sélectionne le fichier **`certs/ca.crt`** généré dans le dossier du projet.
-5. Coche **Confirmer cette autorité de certification pour identifier des sites web** → **OK**.
+1. Type **`about:preferences#privacy`** in Firefox's address bar.
+2. Scroll down to the **Certificates** section → click **View Certificates…**.
+3. Open the **Authorities** tab → click **Import…**.
+4. Select the **`certs/ca.crt`** file generated in the project folder.
+5. Check **Trust this CA to identify websites** → **OK**.
 
 ---
 
-## 🛠️ Commandes utiles (Logs, IP, gestion)
+## 🛠️ Useful Commands (Logs, IPs, Management)
 
-### Vérifier l'état des 7 conteneurs
+### Check the Status of the 7 Containers
 ```bash
 docker compose ps
 ```
 
-### Consulter les logs
+### View Logs
 ```bash
-# Suivre les logs d'un service en temps réel (Ctrl+C pour quitter)
+# Follow logs for a specific service in real time (Ctrl+C to exit)
 docker logs -f fog-gateway
 docker logs -f cloud-middleware
 docker logs -f application-layer
 docker logs -f business-layer
 docker logs -f edge-esp32
 
-# Afficher les 5 dernières lignes de toutes les couches applicatives
+# Show the last 5 lines from all application layers
 for c in edge-esp32 fog-gateway cloud-middleware application-layer business-layer; do
   echo "=== $c ==="
   docker logs --tail 5 "$c"
 done
 ```
 
-### Voir les adresses IP attribuées sur `iot-net`
+### View Assigned IP Addresses on `iot-net`
 ```bash
 docker inspect -f '{{.Name}} -> {{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' $(docker compose ps -q)
 ```
 
-### Redémarrer ou arrêter le système
+### Restart or Stop the System
 ```bash
-# Redémarrer un service précis
+# Restart a specific service
 docker compose restart fog-gateway
 
-# Arrêter et supprimer les conteneurs et le réseau virtuel
+# Stop and remove containers and the virtual network
 docker compose down
 
-# Relancer après modification du code
+# Rebuild and restart after code changes
 docker compose up -d --build
 ```
 
 ---
 
-## 🔍 Inspection et déchiffrement dans Wireshark
+## 🔍 Wireshark Inspection & Decryption
 
-Le système exporte automatiquement les clés de session TLS 1.3 dans `sslkeys.log` pour permettre d'observer les transactions applicatives en clair dans Wireshark.
+The system automatically exports TLS 1.3 session keys to `sslkeys.log` so you can inspect application-layer transactions in cleartext within Wireshark.
 
-### 1. Identifier l'interface réseau à capturer
+### 1. Identify the Network Interface to Capture
 ```bash
 echo "br-$(docker network ls --filter name=iot-net --format '{{.ID}}' | head -n 1)"
 ```
 
-### 2. Configurer le déchiffrement TLS 1.3
-1. Dans Wireshark : **Edit → Preferences → Protocols → TLS**.
-2. Dans **(Pre)-Master-Secret log filename**, sélectionne le fichier `sslkeys.log` situé à la racine du projet, puis clique sur **OK**.
-3. Lance la capture sur l'interface **`br-...`** obtenue à l'étape 1.
-4. Pour capturer le handshake initial des connexions persistantes (MQTTS et consommateur AMQPS), exécute pendant que la capture tourne :
+### 2. Configure TLS 1.3 Decryption
+1. In Wireshark: **Edit → Preferences → Protocols → TLS**.
+2. In **(Pre)-Master-Secret log filename**, select the `sslkeys.log` file at the root of the project, then click **OK**.
+3. Start capturing on the **`br-...`** interface obtained in Step 1.
+4. To capture the initial handshake of persistent connections (MQTTS and the AMQPS consumer), run while the capture is active:
    ```bash
    docker compose restart fog-gateway cloud-middleware business-layer
    ```
 
-### 3. Filtres d'affichage (Display Filters) utiles
+### 3. Useful Display Filters
 
-| Objectif | Filtre Wireshark |
+| Goal | Wireshark Filter |
 | :--- | :--- |
-| **Toute la pile sécurisée (L1 → L5)** | `udp.port == 5684 or tcp.port in {8883, 5000, 8080, 5671, 8081}` |
-| **Toutes les transactions déchiffrées** | `mqtt or amqp or (http and not tcp.port == 15672)` |
-| **CoAPS / DTLS 1.2 (L1 ↔ L2)** *(reste chiffré)* | `dtls` |
-| **MQTTS déchiffré (L2 ↔ Mosquitto ↔ L3)** | `mqtt` |
-| **API HTTPS déchiffrée (L4 ↔ L3)** | `http and tcp.port == 5000` |
-| **AMQPS déchiffré (L4 ↔ RabbitMQ ↔ L5)** | `amqp` |
-| **Certificats X.509 individuels (Zero-Trust)** | `tls.handshake.certificate or dtls.handshake.certificate` |
-| **Preuve zéro fuite en clair** *(avec `sslkeys.log` désactivé = 0 paquet)* | `(http or mqtt or amqp or coap) and not tcp.port == 15672` |
+| **Entire secured stack (L1 → L5)** | `udp.port == 5684 or tcp.port in {8883, 5000, 8080, 5671, 8081}` |
+| **All decrypted transactions** | `mqtt or amqp or (http and not tcp.port == 15672)` |
+| **CoAPS / DTLS 1.2 (L1 ↔ L2)** *(remains encrypted)* | `dtls` |
+| **Decrypted MQTTS (L2 ↔ Mosquitto ↔ L3)** | `mqtt` |
+| **Decrypted HTTPS API (L4 ↔ L3)** | `http and tcp.port == 5000` |
+| **Decrypted AMQPS (L4 ↔ RabbitMQ ↔ L5)** | `amqp` |
+| **Individual X.509 certificates (Zero-Trust)** | `tls.handshake.certificate or dtls.handshake.certificate` |
+| **Zero cleartext leak proof** *(with `sslkeys.log` disabled = 0 packets)* | `(http or mqtt or amqp or coap) and not tcp.port == 15672` |
 
 ---
 
-## 🔐 Vérifications de sécurité (CLI)
+## 🔐 Security Verification (CLI)
 
-**Vérifier que les 7 services ont bien des identités et empreintes SHA-256 distinctes :**
+**Verify that all 7 services have distinct identities and SHA-256 fingerprints:**
 ```bash
 for s in edge-esp32 fog-gateway mqtt-broker cloud-middleware application-layer amqp-broker business-layer; do
   echo "=== $s ==="
@@ -185,14 +185,14 @@ for s in edge-esp32 fog-gateway mqtt-broker cloud-middleware application-layer a
 done
 ```
 
-**Vérifier que Mosquitto rejette TLS 1.2 et impose TLS 1.3 :**
+**Verify that Mosquitto rejects TLS 1.2 and enforces TLS 1.3:**
 ```bash
-# Doit échouer (tlsv1 alert protocol version)
+# Must fail (tlsv1 alert protocol version)
 openssl s_client -connect localhost:8883 -tls1_2 -CAfile certs/ca.crt \
   -cert certs/services/fog-gateway/fog-gateway.crt \
   -key certs/services/fog-gateway/fog-gateway.key </dev/null 2>&1 | grep -E "Protocol|alert|error"
 
-# Doit réussir (Protocol: TLSv1.3)
+# Must succeed (Protocol: TLSv1.3)
 openssl s_client -connect localhost:8883 -tls1_3 -CAfile certs/ca.crt \
   -cert certs/services/fog-gateway/fog-gateway.crt \
   -key certs/services/fog-gateway/fog-gateway.key </dev/null 2>&1 | grep -E "Protocol|Cipher|subject"
@@ -200,26 +200,26 @@ openssl s_client -connect localhost:8883 -tls1_3 -CAfile certs/ca.crt \
 
 ---
 
-## 📁 Structure du dépôt
+## 📁 Repository Structure
 
 ```text
 .
-├── docker-compose.yml          # Orchestration des 7 conteneurs et du réseau iot-net
-├── setup.sh                    # Script d'installation 1-clic (CA, certificats, build, up)
-├── generate_service_certs.sh   # Génération PKI Zero-Trust (1 clé/service + symlinks)
-├── mosquitto.conf              # Configuration Mosquitto (MQTTS TLS 1.3 strict mTLS)
-├── rabbitmq/rabbitmq.conf      # Configuration RabbitMQ (AMQPS TLS 1.3 mTLS)
-├── layer1-perception/          # Capteurs ESP32 & client/serveur CoAPS/DTLS
-├── layer2-fog-gateway/         # Passerelle Fog (CoAPS <-> MQTTS)
-├── layer3-cloud-middleware/    # Stockage Cloud, moteur de seuils & Inspector HTTPS
-├── layer4-application/         # Portails Docteur/Patient & producteur AMQPS
-└── layer5-business/            # Consommateur AMQPS, 3 modèles ML & Ops Center
+├── docker-compose.yml          # Orchestration of the 7 containers and iot-net
+├── setup.sh                    # 1-click setup script (CA, certs, build, up)
+├── generate_service_certs.sh   # Zero-Trust PKI generation (1 key/service + symlinks)
+├── mosquitto.conf              # Mosquitto configuration (strict MQTTS TLS 1.3 mTLS)
+├── rabbitmq/rabbitmq.conf      # RabbitMQ configuration (AMQPS TLS 1.3 mTLS)
+├── layer1-perception/          # ESP32 sensors & CoAPS/DTLS client/server
+├── layer2-fog-gateway/         # Fog Gateway (CoAPS <-> MQTTS)
+├── layer3-cloud-middleware/    # Cloud storage, threshold engine & HTTPS Inspector
+├── layer4-application/         # Doctor/Patient portals & AMQPS producer
+└── layer5-business/            # AMQPS consumer, 3 ML models & Ops Center
 ```
 
 ---
 
-## 🩺 Dépannage rapide
+## 🩺 Quick Troubleshooting
 
-* **Erreur `PermissionError` ou `IsADirectoryError` sur `sslkeys.log` :** supprimer le dossier `sslkeys.log` créé par erreur et relancer `./setup.sh`.
-* **Erreur `port is already allocated` :** un service local occupe déjà l'un des ports (`5000`, `8080`, `8081`, `8883`, `5671`, `15672` ou `5684/udp`). Arrête le processus concerné ou modifie le port hôte dans `docker-compose.yml`.
-* **Wireshark ne liste aucune interface sur Linux :** lancer `sudo wireshark` ou ajouter l'utilisateur au groupe `wireshark` (`sudo usermod -aG wireshark $USER` puis redémarrer la session).
+- **`PermissionError` or `IsADirectoryError` on `sslkeys.log`:** Delete the `sslkeys.log` directory created by mistake and re-run `./setup.sh`.
+- **`port is already allocated` error:** A local service is already using one of the required ports (`5000`, `8080`, `8081`, `8883`, `5671`, `15672`, or `5684/udp`). Stop the conflicting process or change the host port in `docker-compose.yml`.
+- **Wireshark lists no interfaces on Linux:** Run `sudo wireshark` or add your user to the `wireshark` group (`sudo usermod -aG wireshark $USER` and log out/in).
