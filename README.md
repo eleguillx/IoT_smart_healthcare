@@ -99,8 +99,8 @@ cd <YOUR_REPO>
 
 ```bash
 cd ~
-git clone [https://github.com/](https://github.com/)<YOUR_USER>/<YOUR_REPO>.git
-cd <YOUR_REPO>
+git clone https://github.com/eleguillx/IoT_smart_healthcare.git
+cd IoT_smart_healthcare
 ./setup.sh
 ```
 
