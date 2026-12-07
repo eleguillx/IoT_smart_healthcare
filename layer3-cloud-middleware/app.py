@@ -31,7 +31,7 @@ mqtt_client = mqtt.Client()
 
 
 def analyze_ml_and_thresholds(data):
-    """Unique moteur de détection par seuils déterministes (Layer 3)."""
+    """Deterministic threshold detection engine (Layer 3)."""
     t = data["sensor_max30205_temp_c"]
     g = data["glucose_mg_dl"]
     fall = data.get("fall_detected", False)
@@ -62,7 +62,7 @@ def analyze_ml_and_thresholds(data):
 
 
 def format_action_label(action, body, current_patient=None):
-    """Normalise le libellé métier journalisé et transmis à la Layer 5."""
+    """Normalizes the business action label logged and forwarded to Layer 5."""
     pump = (current_patient or {}).get("pump", {"units": 40, "rate": "Low"})
     if action == "ADMINISTER_DOSE":
         units = int(body.get("units", pump.get("units", 40)))
@@ -86,7 +86,7 @@ def format_action_label(action, body, current_patient=None):
 def on_mqtt_connect(client, userdata, flags, rc):
     if rc == 0:
         client.subscribe(MQTT_TELEMETRY_TOPIC, qos=1)
-        print(f"[Layer 3 - Cloud] Abonné au flux MQTT mTLS 1.3 ({MQTT_TELEMETRY_TOPIC})")
+        print(f"[Layer 3 - Cloud] Subscribed to MQTT mTLS 1.3 stream ({MQTT_TELEMETRY_TOPIC})")
 
 
 def on_mqtt_message(client, userdata, msg):
@@ -129,11 +129,11 @@ def on_mqtt_message(client, userdata, msg):
                     json.dump(snapshot, f, indent=2)
 
     except Exception as e:
-        print(f"[Layer 3 Erreur MQTT] {e}")
+        print(f"[Layer 3 MQTT Error] {e}")
 
 
 def start_mqtt_subscriber():
-    # PROTOCOL_TLS_CLIENT active automatiquement CERT_REQUIRED et check_hostname (SAN strict)
+    # PROTOCOL_TLS_CLIENT automatically enables CERT_REQUIRED and check_hostname (strict SAN)
     mqtt_ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     mqtt_ssl_ctx.minimum_version = ssl.TLSVersion.TLSv1_3
     mqtt_ssl_ctx.load_verify_locations(cafile=CA_CERT)
@@ -151,13 +151,13 @@ def start_mqtt_subscriber():
             mqtt_client.connect(MQTT_BROKER, MQTT_PORT, 60)
             mqtt_client.loop_forever()
         except Exception as e:
-            print(f"[Layer 3 Attente MQTT] {e}")
+            print(f"[Layer 3 Waiting for MQTT] {e}")
             time.sleep(2)
 
 
 @app.route("/api/cloud-data", methods=["GET"])
 def get_cloud_data():
-    """Endpoint HTTPS interrogé par la Layer 4 (Uplink)."""
+    """HTTPS endpoint queried by Layer 4 (Uplink)."""
     with lock:
         all_patients = []
         for pid, pdata in sorted(patients_cloud.items()):
@@ -179,7 +179,7 @@ def get_cloud_data():
 
 @app.route("/api/command", methods=["POST"])
 def dispatch_command_mqtt():
-    """Reçoit une commande HTTPS de la Layer 4 et la publie en MQTT mTLS 1.3 vers la Layer 2 (Downlink)."""
+    """Receives an HTTPS command from Layer 4 and publishes it over MQTT mTLS 1.3 to Layer 2 (Downlink)."""
     global mqtt_commands_count
     body = request.get_json() or {}
     pid_num = int(body.get("patient_id_num", 1))
@@ -217,9 +217,9 @@ def dispatch_command_mqtt():
 
 @app.route("/", methods=["GET"])
 def cloud_inspector_ui():
-    """Interface visuelle HTTPS permettant d'inspecter en direct le Cloud (Layer 3)."""
+    """Live HTTPS web interface to inspect Cloud Storage & Threshold Engine (Layer 3)."""
     html = """<!DOCTYPE html>
-    <html><head><meta charset="utf-8"><title>Layer 3 - Cloud Inspector</title>
+    <html lang="en"><head><meta charset="utf-8"><title>Layer 3 - Cloud Inspector</title>
     <style>
       body{font-family:system-ui,sans-serif;background:#0b1528;color:#e2e8f0;padding:20px;margin:0}
       h1{color:#38bdf8;margin-top:0} .box{background:#16243d;border:1px solid #2d436b;border-radius:10px;padding:16px;margin-bottom:16px}
@@ -229,13 +229,13 @@ def cloud_inspector_ui():
     </style></head><body>
     <h1>☁️ Layer 3 – Cloud Storage & Threshold Engine Inspector (HTTPS)</h1>
     <div class="box">
-      <b>Uplink :</b> <code>MQTT mTLS 1.3 (hospital/telemetry/#)</code> |
-      <b>Downlink :</b> <code>MQTT mTLS 1.3 (hospital/commands/#)</code> |
-      <b>API L4 :</b> <code>HTTPS TLS 1.3 (:5000)</code> |
-      <b>Télémétrie reçue :</b> <span id="cnt">0</span> |
-      <b>Commandes publiées :</b> <span id="cmd">0</span>
+      <b>Uplink:</b> <code>MQTT mTLS 1.3 (hospital/telemetry/#)</code> |
+      <b>Downlink:</b> <code>MQTT mTLS 1.3 (hospital/commands/#)</code> |
+      <b>L4 API:</b> <code>HTTPS TLS 1.3 (:5000)</code> |
+      <b>Telemetry received:</b> <span id="cnt">0</span> |
+      <b>Commands published:</b> <span id="cmd">0</span>
     </div>
-    <div class="box"><table><thead><tr><th>ID</th><th>Patient</th><th>Ward/Bed</th><th>Temp (MAX30205)</th><th>Moy. Fog (L2)</th><th>Glucose</th><th>Pompe / SOS</th><th>Batterie</th><th>Risque L3</th><th>Flags Critiques</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="box"><table><thead><tr><th>ID</th><th>Patient</th><th>Ward/Bed</th><th>Temp (MAX30205)</th><th>Fog Avg (L2)</th><th>Glucose</th><th>Pump / SOS</th><th>Battery</th><th>L3 Risk</th><th>Critical Flags</th></tr></thead><tbody id="tb"></tbody></table></div>
     <script>
       async function load(){
         const r = await fetch('/api/cloud-data'); const d = await r.json();
@@ -248,7 +248,7 @@ def cloud_inspector_ui():
           <tr><td><code>${p.patient_id}</code></td><td><b>${p.name}</b></td><td>${p.ward} · Bed ${p.bed}</td>
           <td>${p.sensor_max30205_temp_c} °C</td><td>${p.fog_rolling_avg_temp_c} °C</td><td>${p.glucose_mg_dl} mg/dL</td>
           <td>${pumpTxt}${sosTxt}</td><td>${p.battery_pct}%</td><td class="${p.ml_risk_level}">${p.ml_risk_level} (${p.ml_risk_score}/100)</td>
-          <td>${(p.critical_flags||[]).join(', ') || '✔ Aucun'}</td></tr>`;
+          <td>${(p.critical_flags||[]).join(', ') || '✔ None'}</td></tr>`;
         }).join('');
       }
       setInterval(load, 1500); load();
@@ -266,5 +266,5 @@ if __name__ == "__main__":
     if os.environ.get("SSLKEYLOGFILE"):
         server_ssl_ctx.keylog_filename = os.environ["SSLKEYLOGFILE"]
 
-    print("[Layer 3 - Cloud] Serveur HTTPS TLS 1.3 démarré sur https://0.0.0.0:5000")
+    print("[Layer 3 - Cloud] HTTPS TLS 1.3 server started on https://0.0.0.0:5000")
     app.run(host="0.0.0.0", port=5000, ssl_context=server_ssl_ctx)
