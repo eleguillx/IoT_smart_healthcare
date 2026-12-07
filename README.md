@@ -79,7 +79,7 @@ cd <YOUR_REPO>
 
 ## 🪟 Windows Installation & Troubleshooting (WSL2)
 
-### 1. Configure Docker Desktop with WSL2
+### 1. Configure Docker Desktop with WSL2 & Launch Ubuntu
 
 1. Install **WSL2** (Ubuntu) from **PowerShell (Run as Administrator)**:
    ```powershell
@@ -90,8 +90,12 @@ cd <YOUR_REPO>
 3. Open **Docker Desktop → Settings**:
    - **General:** Check **Use the WSL 2 based engine**.
    - **Resources → WSL Integration:** Check **Enable integration with my default WSL distro** and toggle **ON** your Ubuntu distribution, then click **Apply & Restart**.
+4. Launch Ubuntu from **PowerShell**:
+   ```powershell
+   wsl.exe -d Ubuntu
+   ```
 
-> **Important:** Always clone the repository inside the **WSL2 Linux filesystem** (e.g. `~/iot-health-architecture`), **not** under `/mnt/c/...`. Running Docker bind mounts and shell scripts from `/mnt/c/` causes slow I/O, permission errors, and `CRLF` line-ending issues.
+> **Important:** Inside Ubuntu, always clone the repository into the **WSL2 Linux filesystem** (e.g. `~/iot-health-architecture`), **not** under `/mnt/c/...`. Running Docker bind mounts and shell scripts from `/mnt/c/` causes slow I/O, permission errors, and `CRLF` line-ending issues.
 
 ```bash
 cd ~
@@ -177,7 +181,7 @@ On Windows, Docker's bridge interface (`br-...`) lives inside Docker Desktop's i
    ```
    Leave this terminal running while `tcpdump` listens.
 3. **Trigger fresh TLS 1.3 handshakes for persistent connections:**
-   In a **second WSL2 terminal**, restart the services holding long-lived MQTTS/AMQPS connections:
+   In a **second WSL2 terminal** (`wsl.exe -d Ubuntu`), restart the services holding long-lived MQTTS/AMQPS connections:
    ```bash
    docker compose restart fog-gateway cloud-middleware business-layer
    ```
@@ -210,7 +214,8 @@ Once `./setup.sh` completes, open these URLs in your browser:
 | Interface | URL | Credentials / Notes |
 | :--- | :--- | :--- |
 | **Layer 3 – Cloud Inspector** | `https://localhost:5000/` | Raw telemetry, risk scores, and critical flags |
-| **Layer 4 – Doctor & Patient Portals** | `https://localhost:8080/` | Main dashboard, fault/emergency simulation, and commands |
+| **Layer 4 – Doctor Portal** | `https://localhost:8080/doctor/index.html` | Clinician dashboard, telemetry monitoring, and medical commands |
+| **Layer 4 – Patient Portal** | `https://localhost:8080/patient/index.html` | Patient view, fault/emergency simulation, and SOS triggers |
 | **Layer 5 – Hospital Operations Center (AI)** | `https://localhost:8081/` | ML triage, HIPAA audit, and *Approve & Execute* button |
 | **RabbitMQ Management (Lab)** | `http://localhost:15672/` | User: `hospital_svc` · Pass: `HospitalAmqp2026!` |
 
