@@ -52,12 +52,14 @@ flowchart LR
 
 ## 💻 Prerequisites
 
-- **OS:** Linux (recommended for live Wireshark capture on `br-...`), macOS, or Windows 10/11 (with **WSL2**).
+- **OS:** Linux (recommended for live Wireshark capture on `br-...`), macOS, or Windows 10/11 (with **WSL2 Ubuntu** + **Docker Desktop**).
 - **Hardware:** 4 GB RAM minimum (8 GB recommended), 2 CPU cores, 5 GB free disk space.
-- **Required Software:**
+- **Required Software on Host:**
   - [Git](https://git-scm.com/)
   - [Docker](https://docs.docker.com/get-docker/) + Docker Compose v2
-  - `openssl` (pre-installed on Linux/macOS/WSL2)
+  - `bash` and `openssl` *(pre-installed on Linux, macOS, and WSL2)*
+  - *(No local Python or C compiler required — Python 3.10, `libcoap3`, `gcc`, and all libraries are installed inside the Docker containers.)*
+- **Network:** Active internet connection for the initial build (Docker images, `apt`/`pip` packages, and `tcpdump` on Windows).
 - **Optional Software:** Firefox or Google Chrome (dashboards) and Wireshark (network inspection).
 - **Free Ports on Host Machine:** `5684/udp`, `8883`, `5000`, `8080`, `8081`, `5671`, `15672`.
 
@@ -68,8 +70,8 @@ flowchart LR
 Private keys and certificates are not stored in Git: the `setup.sh` script automatically generates the local Certificate Authority (`certs/ca.crt`), the **7 individual Zero-Trust certificates**, the `sslkeys.log` file, and starts all 7 containers.
 
 ```bash
-git clone [https://github.com/](https://github.com/)<YOUR_USER>/<YOUR_REPO>.git
-cd <YOUR_REPO>
+git clone [https://github.com/eleguillx/IoT_smart_healthcare.git](https://github.com/eleguillx/IoT_smart_healthcare.git)
+cd IoT_smart_healthcare
 ./setup.sh
 ```
 
@@ -95,11 +97,11 @@ cd <YOUR_REPO>
    wsl.exe -d Ubuntu
    ```
 
-> **Important:** Inside Ubuntu, always clone the repository into the **WSL2 Linux filesystem** (e.g. `~/iot-health-architecture`), **not** under `/mnt/c/...`. Running Docker bind mounts and shell scripts from `/mnt/c/` causes slow I/O, permission errors, and `CRLF` line-ending issues.
+> **Important:** Inside Ubuntu, always clone the repository into the **WSL2 Linux filesystem** (e.g. `~/IoT_smart_healthcare`), **not** under `/mnt/c/...`. Running Docker bind mounts and shell scripts from `/mnt/c/` causes slow I/O, permission errors, and `CRLF` line-ending issues.
 
 ```bash
 cd ~
-git clone https://github.com/eleguillx/IoT_smart_healthcare.git
+git clone [https://github.com/eleguillx/IoT_smart_healthcare.git](https://github.com/eleguillx/IoT_smart_healthcare.git)
 cd IoT_smart_healthcare
 ./setup.sh
 ```
@@ -118,26 +120,33 @@ Apply the new group by running `newgrp docker` (or closing and reopening your WS
 sudo chmod 666 /var/run/docker.sock
 ```
 
-### 3. Free a Port Already Used by Windows
+### 3. Free a Port Already Used by Windows (or Fix `/forwards/expose status: 500`)
 
-If `./setup.sh` fails with `port is already allocated` (e.g. port `5000`, `8080`, `8081`, `8883`, `5671`, `15672`, or `5684`), identify and stop the conflicting Windows process from **PowerShell (Run as Administrator)**:
+If `./setup.sh` fails with `port is already allocated` or `ports are not available: ... /forwards/expose returned unexpected status: 500` (e.g. on port `8080`), run the following **Windows** commands from **PowerShell (Run as Administrator)** *(not inside the Ubuntu WSL2 shell — type `exit` first if you are inside WSL2)*:
 
-```powershell
-# Replace 8080 with the conflicting port
-netstat -ano | findstr :8080
-```
+1. **Find and stop any Windows process using the port:**
+   ```powershell
+   # Replace 8080 with the conflicting port
+   Get-NetTCPConnection -LocalPort 8080 -ErrorAction SilentlyContinue |
+     Select-Object LocalPort, State, OwningProcess, @{N="Process";E={(Get-Process -Id $_.OwningProcess -EA SilentlyContinue).ProcessName}}
+   ```
+   If a process is listed, stop it using its `OwningProcess` PID:
+   ```powershell
+   Stop-Process -Id <PID> -Force
+   ```
 
-Note the **PID** (last column), inspect it, and stop it:
+2. **Reset Windows NAT (`winnat`) to release Hyper-V/WSL2 reserved ports (fixes `status: 500`):**
+   ```powershell
+   net stop winnat
+   net start winnat
+   ```
 
-```powershell
-# Optional: check process name
-tasklist /FI "PID eq <PID>"
+3. **Restart the failed container from Ubuntu (WSL2):**
+   ```bash
+   docker compose up -d application-layer
+   ```
 
-# Force stop the process
-taskkill /PID <PID> /F
-```
-
-*(If Windows reserves a port range via Hyper-V/WSL2 without a visible PID, run `net stop winnat && net start winnat` in an Admin PowerShell, or change the left-hand host port in `docker-compose.yml`.)*
+*(Fallback: if Windows still blocks port `8080`, change the host port mapping for `application-layer` in `docker-compose.yml` from `"8080:8080"` to `"8088:8080"` and re-run `docker compose up -d application-layer`.)*
 
 ### 4. Trust `certs/ca.crt` in Google Chrome (Windows)
 
@@ -154,11 +163,11 @@ Chrome on Windows uses the **Windows Certificate Store**. To remove HTTPS securi
 
 ### 5. How to Restart When Something Breaks
 
-* **Restart a single stuck service:**
+- **Restart a single stuck service:**
   ```bash
   docker compose restart fog-gateway
   ```
-* **Full clean reset** (fixes `Conflict. The container name "/..." is already in use` or stale certificates):
+- **Full clean reset** (fixes `Conflict. The container name "/..." is already in use` or stale certificates):
   ```bash
   docker compose down
   docker rm -f edge-esp32 fog-gateway mqtt-broker cloud-middleware application-layer amqp-broker business-layer 2>/dev/null || true
@@ -192,7 +201,7 @@ On Windows, Docker's bridge interface (`br-...`) lives inside Docker Desktop's i
    - Go to **Edit → Preferences → Protocols → TLS**.
    - Set **(Pre)-Master-Secret log filename** to your WSL2 `sslkeys.log` UNC path and click **OK**:
      ```text
-     \\wsl.localhost\Ubuntu\home\<YOUR_WSL_USERNAME>\<YOUR_REPO>\sslkeys.log
+     \\wsl.localhost\Ubuntu\home\<YOUR_WSL_USERNAME>\IoT_smart_healthcare\sslkeys.log
      ```
      *(On older Windows 10 builds, use `\\wsl$\` instead of `\\wsl.localhost\`.)*
    - *Note:* Wireshark's **DTLS** dissector automatically reads `CLIENT_RANDOM` keys from this same **TLS** keylog file—no separate DTLS setting is needed.
