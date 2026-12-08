@@ -1,2 +1,0 @@
-hopital_secret_key_2026
-med_gateway_key_999
